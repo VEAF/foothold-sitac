@@ -42,6 +42,10 @@ var missionsLayer = null;
 var farpsLayer = null;
 var convoysLayer = null;
 var supportLayer = null;
+var territoryLayer = null;
+var frontLayer = null;
+var layersControl = null;
+var baseLayersForControl = {};
 
 // Data arrays
 var zonesData = [];
@@ -53,6 +57,8 @@ var missionsData = [];
 var farpsData = [];
 var convoysData = [];
 var supportData = [];
+var territoryData = [];
+var frontData = [];
 
 // Freshness widget state (REFRESH_INTERVAL is set by the page from config)
 var REFRESH_INTERVAL = 60;
@@ -94,8 +100,15 @@ function initMap() {
                 attribution: '&copy; OpenStreetMap'
             });
         });
-        L.control.layers(baseLayers, null, { position: 'topright' }).addTo(map);
+        layersControl = L.control.layers(baseLayers, null, { position: 'topright' }).addTo(map);
     }
+    baseLayersForControl = baseLayers;
+
+    // VEAF campaign territory: the cells under everything (below the zone circles), the front line above the zones
+    map.createPane('territoryPane').style.zIndex = 350;
+    map.createPane('frontPane').style.zIndex = 450;
+    territoryLayer = L.layerGroup().addTo(map);
+    frontLayer = L.layerGroup().addTo(map);
 
     // Initialize layer groups
     connectionsLayer = L.layerGroup().addTo(map);
@@ -616,6 +629,48 @@ function updateResources(blueResources, redResources) {
     }
 }
 
+// VEAF campaign: the territory borders, as the F10 map draws them. The layers are listed in the layer
+// control only for a campaign that carries them, so that the Foothold maps keep their map as it was.
+function ensureBordersInLayerControl() {
+    if (!layersControl) {
+        layersControl = L.control.layers(baseLayersForControl, null, { position: 'topright' }).addTo(map);
+    }
+    if (!layersControl.bordersAdded) {
+        layersControl.addOverlay(territoryLayer, t('layers.territory'));
+        layersControl.addOverlay(frontLayer, t('layers.front'));
+        layersControl.bordersAdded = true;
+    }
+}
+
+function updateTerritory() {
+    territoryLayer.clearLayers();
+    frontLayer.clearLayers();
+    if (territoryData.length === 0 && frontData.length === 0) {
+        return;
+    }
+    ensureBordersInLayerControl();
+
+    territoryData.forEach(function(cell) {
+        L.polygon(cell.polygon, {
+            pane: 'territoryPane',
+            interactive: false,
+            stroke: false,
+            fillColor: cell.color,
+            fillOpacity: 0.12
+        }).addTo(territoryLayer);
+    });
+
+    frontData.forEach(function(segment) {
+        L.polyline(segment, {
+            pane: 'frontPane',
+            interactive: false,
+            color: '#222',
+            weight: 3,
+            opacity: 0.85
+        }).addTo(frontLayer);
+    });
+}
+
 // VEAF campaign: assault convoys on the road, a line from their zone to their target
 function updateConvoys() {
     convoysLayer.clearLayers();
@@ -787,6 +842,9 @@ function loadData() {
             farpsData = data.farps || [];
             convoysData = data.convoys || [];
             supportData = data.support || [];
+            territoryData = data.territory || [];
+            frontData = data.front || [];
+            updateTerritory();
             updateConnections();
             updateConvoys();
             updateSupport();

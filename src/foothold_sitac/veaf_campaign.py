@@ -22,6 +22,7 @@ from foothold_sitac.foothold import (
     Convoy,
     Sitac,
     SupportAircraft,
+    TerritoryCell,
     get_foothold_server_saves_path,
     is_plain_server_name,
     lua_to_dict,
@@ -129,6 +130,40 @@ def _integer(value: Any) -> int | None:
     return int(number) if number is not None else None
 
 
+def _point(value: Any) -> tuple[float, float] | None:
+    """A `[lat, lon]` pair, or None when it is anything else."""
+    if not isinstance(value, dict):
+        return None
+    lat, lon = _number(value.get(1)), _number(value.get(2))
+    return (lat, lon) if lat is not None and lon is not None else None
+
+
+def _front(value: Any) -> list[tuple[tuple[float, float], tuple[float, float]]]:
+    """The front line's segments; one that is not two points is skipped."""
+    segments = []
+    for raw in _lua_list(value):
+        points = [_point(end) for end in _lua_list(raw)]
+        if len(points) == 2 and points[0] is not None and points[1] is not None:
+            segments.append((points[0], points[1]))
+    return segments
+
+
+def _territory(value: Any) -> list[TerritoryCell]:
+    """The zones' cells; one without a zone name or a surface (3 points) is skipped, an unknown owner is neutral."""
+    cells = []
+    for raw in _lua_list(value):
+        if not isinstance(raw, dict) or not isinstance(raw.get("zone"), str):
+            continue
+        polygon = [point for point in (_point(vertex) for vertex in _lua_list(raw.get("polygon"))) if point]
+        if len(polygon) < 3:
+            continue
+        owner = raw.get("owner")
+        cells.append(
+            TerritoryCell(zone=raw["zone"], owner=owner if owner in ("blue", "red") else "neutral", polygon=polygon)
+        )
+    return cells
+
+
 def _zone(raw: dict[str, Any]) -> dict[str, Any]:
     """A `sitac` zone mapped onto the Foothold Zone model, the VEAF details under `veaf`."""
     garrison = _table(raw.get("garrison"))
@@ -225,6 +260,8 @@ def sitac_from_block(block: dict[str, Any], updated_at: datetime) -> Sitac:
             "campaign_name": block.get("campaign") if isinstance(block.get("campaign"), str) else None,
             "theatre": block.get("theatre") if isinstance(block.get("theatre"), str) else None,
             "convoys": convoys,
+            "front": _front(block.get("front")),
+            "territory": _territory(block.get("territory")),
             "resources": resources,
         }
     )

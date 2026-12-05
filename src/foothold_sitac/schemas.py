@@ -88,6 +88,15 @@ class MapConvoy(BaseModel):
     units: int
 
 
+class MapTerritoryCell(BaseModel):
+    """A VEAF campaign zone's cell of territory, tinted by its owner."""
+
+    zone: str
+    owner: str
+    color: str
+    polygon: list[tuple[float, float]]
+
+
 class MapSupport(BaseModel):
     """A VEAF dynamic campaign's AWACS or tanker, where it flies now."""
 
@@ -120,6 +129,8 @@ class MapData(BaseModel):
     show_zone_forces: bool = True
     source: str = "foothold"
     convoys: list[MapConvoy] = Field(default_factory=list)
+    front: list[tuple[tuple[float, float], tuple[float, float]]] = Field(default_factory=list)
+    territory: list[MapTerritoryCell] = Field(default_factory=list)
     red_resources: float | None = None
     blue_resources: float | None = None
     support: list[MapSupport] = Field(default_factory=list)

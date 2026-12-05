@@ -15,6 +15,7 @@ from foothold_sitac.schemas import (
     MapMission,
     MapPlayer,
     MapSupport,
+    MapTerritoryCell,
     MapZone,
     Server,
     UnitGroup,
@@ -203,6 +204,16 @@ async def foothold_get_map_data(
         show_zone_forces=show_forces,
         source=sitac.source,
         convoys=convoys,
+        front=sitac.front,
+        territory=[
+            MapTerritoryCell(
+                zone=cell.zone,
+                owner=cell.owner,
+                color=SIDE_COLORS.get(cell.owner, "gray"),
+                polygon=cell.polygon,
+            )
+            for cell in sitac.territory
+        ],
         red_resources=sitac.resources.red if sitac.resources else None,
         blue_resources=sitac.resources.blue if sitac.resources else None,
         support=support,

@@ -166,3 +166,57 @@ def test_a_block_written_before_the_foothold_lists_reads_them_empty() -> None:
         [],
         [],
     )
+
+
+def test_the_front_and_the_territory_are_read_as_lat_lon_points() -> None:
+    sitac = load_campaign_sitac(FIXTURE)
+    assert len(sitac.front) == 2
+    assert sitac.front[0] == ((36.485, 36.7), (36.485, 37.1))
+    assert [(cell.zone, cell.owner) for cell in sitac.territory] == [
+        ("Minakh", "blue"),
+        ("Tal Rifaat", "neutral"),
+        ("Kafr Naya", "red"),
+    ]
+    assert sitac.territory[0].polygon == [(36.6, 36.7), (36.6, 37.1), (36.485, 37.1), (36.485, 36.7)]
+
+
+def test_a_block_without_borders_reads_them_empty() -> None:
+    from datetime import datetime
+
+    from foothold_sitac.veaf_campaign import sitac_from_block
+
+    sitac = sitac_from_block({"campaign": "x", "zones": {}}, datetime.now())
+    assert (sitac.front, sitac.territory) == ([], [])
+
+
+def test_malformed_borders_are_skipped_not_fatal() -> None:
+    from datetime import datetime
+
+    from foothold_sitac.veaf_campaign import sitac_from_block
+
+    block = {
+        "zones": {},
+        "front": {
+            1: {1: {1: 36.0, 2: 37.0}, 2: {1: 36.0, 2: 38.0}},
+            2: {1: {1: 36.0}},  # one end missing
+            3: "nonsense",
+        },
+        "territory": {
+            1: {
+                "zone": "A",
+                "owner": "blue",
+                "polygon": {1: {1: 1.0, 2: 2.0}, 2: {1: 1.0, 2: 3.0}, 3: {1: 2.0, 2: 3.0}},
+            },
+            2: {"zone": "B", "owner": "blue", "polygon": {1: {1: 1.0, 2: 2.0}}},  # not a surface
+            3: {"owner": "red", "polygon": {}},  # no zone
+            4: {
+                "zone": "C",
+                "owner": "purple",
+                "polygon": {1: {1: 1.0, 2: 2.0}, 2: {1: 1.0, 2: 3.0}, 3: {1: 2.0, 2: 3.0}},
+            },
+        },
+    }
+    sitac = sitac_from_block(block, datetime.now())
+    assert sitac.front == [((36.0, 37.0), (36.0, 38.0))]
+    # an unknown owner is drawn as neutral rather than dropped
+    assert [(cell.zone, cell.owner) for cell in sitac.territory] == [("A", "blue"), ("C", "neutral")]

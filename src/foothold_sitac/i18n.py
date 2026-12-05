@@ -200,6 +200,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "missions.none": "No active missions",
         # JavaScript (map page)
         "js.map.default_layer": "Default",
+        "js.layers.territory": "Territory",
+        "js.layers.front": "Front line",
         "js.modal.loading": "Loading...",
         "js.modal.error": "Error loading data",
         "js.coord.latitude": "Latitude",
@@ -446,6 +448,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "missions.none": "Aucune mission active",
         # JavaScript (map page)
         "js.map.default_layer": "Par défaut",
+        "js.layers.territory": "Territoire",
+        "js.layers.front": "Ligne de front",
         "js.modal.loading": "Chargement…",
         "js.modal.error": "Erreur au chargement des données",
         "js.coord.latitude": "Latitude",

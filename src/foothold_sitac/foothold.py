@@ -264,6 +264,17 @@ class Convoy(BaseModel):
     units: int
 
 
+Point = tuple[float, float]
+
+
+class TerritoryCell(BaseModel):
+    """A VEAF campaign zone's cell of territory: its owner and its outline, as (lat, lon) points."""
+
+    zone: str
+    owner: str
+    polygon: list[Point]
+
+
 class Sitac(BaseModel):
     updated_at: datetime
     zones: dict[str, Zone]
@@ -280,6 +291,9 @@ class Sitac(BaseModel):
     campaign_name: str | None = None
     theatre: str | None = None
     convoys: list[Convoy] = Field(default_factory=list)
+    # VEAF dynamic campaigns only: the territory borders as the F10 map draws them
+    front: list[tuple[Point, Point]] = Field(default_factory=list)
+    territory: list[TerritoryCell] = Field(default_factory=list)
     resources: Accounts | None = None
     support: list[SupportAircraft] = Field(default_factory=list)
 

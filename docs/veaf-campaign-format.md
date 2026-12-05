@@ -39,6 +39,11 @@ return {
     },
     connections = { { "Minakh", "Tal Rifaat" }, { "Tal Rifaat", "Kafr Naya" } },
     convoys = { { side = "blue", from = "Minakh", to = "Tal Rifaat", units = 3 } },
+    -- since VMCT's FEAT-CAMPAIGN-SITAC-BORDERS: the territory as the F10 map draws it, as { lat, lon } points
+    front = { { { 36.485, 36.7 }, { 36.485, 37.1 } } },
+    territory = {
+      { zone = "Minakh", owner = "blue", polygon = { { 36.6, 36.7 }, { 36.6, 37.1 }, { 36.485, 37.1 }, { 36.485, 36.7 } } },
+    },
     sides = { blue = { credits = 1915, resources = 600 }, red = { resources = 250 } },
     -- since VMCT's FIX-CAMPAIGN-THIRD-SERVER-FLIGHT: Foothold's own lists, by Foothold's field names
     players = { { coalition = "blue", unitType = "A-10C_2", playerName = "Zip", latitude = 36.5, longitude = 36.9, altitude = 3048 } },
@@ -70,6 +75,8 @@ return {
 | `zones[].awake` | false for a sleeping zone (no units spawned) | a paler circle, "Activity asleep" |
 | `connections` | pairs of zone names | dashed lines |
 | `convoys` | assault convoys on the road | a line from their zone to their target, a truck with a tooltip |
+| `front` | the front line: segments of two `[lat, lon]` points, the edges between the cells of zones of different owners; empty when one side holds every zone | a dark line per segment, on top of the zones (layer "Front line") |
+| `territory` | each placed zone's cell: `zone`, `owner` and an open `polygon` of `[lat, lon]` points | the cell tinted faintly by owner, under the zones (layer "Territory") |
 | `sides.*.credits` | the players' side's credits | the Credits badges (red has none: 0) |
 | `sides.*.resources` | each side's stock, when the campaign counts it | the Stock badges |
 | `players` | the players in a slot, Foothold's shape | the player markers, as for Foothold |
@@ -79,13 +86,15 @@ return {
 | `support` | the players' side's AWACS and tankers: `kind` (`awacs`, `tanker_boom`, `tanker_basket`, `tanker_both`, `tanker`), position, `frequency` (MHz), `tacan`; one destroyed has its name and `alive = false` only | a dish or pump icon with name, frequency and TACAN; a destroyed one is not drawn |
 
 The garrison's composition is never written: the campaign hides it until the zone is reconnoitred, and the map is public.
+`front` and `territory` are optional: a state file without them (older VMCT) loads and draws no borders; a malformed segment or cell is skipped, an unknown `owner` is drawn neutral.
+Both layers appear in the map's layer control only for a campaign that carries them.
 A convoy's position is not saved either: its truck is drawn two thirds of the way to its target.
 
 ## How it maps onto the models
 
 `veaf_campaign.load_campaign_sitac()` builds a `Sitac` with `source = "veaf"`, so every page and endpoint works unchanged.
 Each zone is a Foothold `Zone` (side 2 blue, 1 red, 0 neutral; level 0; no Foothold upgrades) with the VEAF details in `Zone.veaf`; `Zone.total_units` is the garrison's alive count.
-`Sitac.convoys`, `Sitac.resources` and `Sitac.support` exist only for VEAF campaigns, as `Mission.kind`, `zone` and `reward`.
+`Sitac.convoys`, `Sitac.front`, `Sitac.territory`, `Sitac.resources` and `Sitac.support` exist only for VEAF campaigns, as `Mission.kind`, `zone` and `reward`.
 `players`, `playerStats`, `ejectedPilots` and `missions` are validated by Foothold's own models, so the ranking, success, ejected pilots and missions pages read them unchanged; a state file written before them has none, and those pages stay empty.
 These lists are as fresh as the save: the campaign writes it every 60 s of simulation, and not while the server is paused (Foothold writes its own on its own rhythm).
 

@@ -396,10 +396,23 @@ def test_veaf_campaign_map_data(client: TestClient) -> None:
     assert (data["blue_resources"], data["red_resources"]) == (600, 250)
 
 
+def test_veaf_campaign_map_data_has_the_territory_borders(client: TestClient) -> None:
+    data = client.get(f"/api/foothold/{VEAF_KEY}/map.json").json()
+    assert data["front"][0] == [[36.485, 36.7], [36.485, 37.1]]
+    cells = {cell["zone"]: cell for cell in data["territory"]}
+    assert {zone: cell["color"] for zone, cell in cells.items()} == {
+        "Minakh": "blue",
+        "Tal Rifaat": "gray",
+        "Kafr Naya": "red",
+    }
+    assert cells["Minakh"]["polygon"][0] == [36.6, 36.7]
+
+
 def test_foothold_map_data_has_no_veaf_fields(client: TestClient) -> None:
     data = client.get("/api/foothold/test_forces/map.json").json()
     assert data["source"] == "foothold"
     assert data["convoys"] == []
+    assert (data["front"], data["territory"]) == ([], [])
     assert data["blue_resources"] is None
     assert all(zone["kind"] is None for zone in data["zones"])
 
